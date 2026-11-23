@@ -2,6 +2,7 @@
  * @fileoverview Real-host compatibility support for pi host. This module keeps external process behavior bounded and reports sanitized diagnostics to the compatibility harness.
  */
 import {spawn, type ChildProcessWithoutNullStreams} from "node:child_process";
+import {join} from "node:path";
 import {
   assert,
   type CompatibilityHarness,
@@ -91,9 +92,16 @@ export async function probePi({
         "The real pi host forwarded /codex-limits into the model conversation."
       );
     }
+    const docsPath = join(hostRoot, "node_modules", "@earendil-works", "pi-coding-agent", "docs");
+    const noModelsWarning = [
+      "Warning: No models available. Use /login to log into a provider via OAuth or API key. See:",
+      `  ${join(docsPath, "providers.md")}`,
+      `  ${join(docsPath, "models.md")}`,
+      "",
+    ].join("\n");
     assert(
-      stderr === "",
-      `The real pi host wrote to standard error: ${harness.boundedText(stderr)}`
+      stderr === "" || stderr === noModelsWarning,
+      `The real pi host wrote unexpected standard error: ${harness.boundedText(stderr)}`
     );
   } finally {
     await harness.terminate(host, false);
