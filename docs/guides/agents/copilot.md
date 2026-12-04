@@ -64,7 +64,7 @@ Start a new interactive Copilot CLI session, then invoke:
 
 <p align="center">
   <img
-    src="../../assets/agents/copilot/copilot_result.png"
+    src="https://raw.githubusercontent.com/simonesiega/codex-limits/main/docs/assets/agents/copilot/copilot_result.png"
     alt="Codex Limits usage summary in the GitHub Copilot CLI session timeline"
     width="740"
   />

@@ -15,7 +15,7 @@ interface InteractiveHostProbeOptions {
   expectedOutput: RegExp;
   commandCompletion?: RegExp;
   registryRequests?: string[];
-  startupConfirmation?: RegExp;
+  startupConfirmations?: RegExp[];
   useTmux?: boolean;
 }
 
@@ -33,7 +33,7 @@ export async function probeInteractiveHost({
   expectedOutput,
   commandCompletion,
   registryRequests,
-  startupConfirmation,
+  startupConfirmations = [],
   useTmux = false,
 }: InteractiveHostProbeOptions): Promise<void> {
   const commandLine = [command, ...args].map(shellQuote).join(" ");
@@ -76,7 +76,9 @@ export async function probeInteractiveHost({
   let commandSubmitted = false;
   const result = new Promise<void>((resolveProbe, reject) => {
     let settled = false;
-    let startupConfirmed = startupConfirmation === undefined;
+    let startupConfirmed = startupConfirmations.length === 0;
+    let startupConfirmationIndex = 0;
+    let confirmationOutput = "";
     let readinessObserved = false;
     let commandTypingTimer: ReturnType<typeof setTimeout> | undefined;
     let submitFallback: ReturnType<typeof setTimeout> | undefined;
@@ -182,18 +184,24 @@ export async function probeInteractiveHost({
       } else {
         startupOutput = harness.appendBounded(startupOutput, text);
       }
-      const plainOutput = stripTerminalControls(output);
       const plainPostSubmissionOutput = stripTerminalControls(postSubmissionOutput);
       if (!startupConfirmed) {
-        if (startupConfirmation?.test(plainOutput)) {
-          startupConfirmed = true;
+        confirmationOutput = harness.appendBounded(confirmationOutput, text);
+        if (
+          startupConfirmations[startupConfirmationIndex]?.test(
+            stripTerminalControls(confirmationOutput)
+          )
+        ) {
+          startupConfirmationIndex += 1;
+          startupConfirmed = startupConfirmationIndex === startupConfirmations.length;
+          confirmationOutput = "";
           readinessOutput = "";
           void harness
             .writeProcessInput(host, "\r")
             .catch((error: unknown) =>
               finish(
                 new Error(
-                  `Could not confirm the isolated host workspace: ${harness.safeErrorMessage(error)}`
+                  `Could not confirm isolated host startup: ${harness.safeErrorMessage(error)}`
                 )
               )
             );

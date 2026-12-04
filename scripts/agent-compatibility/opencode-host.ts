@@ -5,7 +5,7 @@ import {createHash} from "node:crypto";
 import {open, readFile, writeFile} from "node:fs/promises";
 import {createServer, type Server} from "node:http";
 import {basename, join} from "node:path";
-import {assert, type CompatibilityHarness, executablePath} from "./harness";
+import {assert, type CompatibilityHarness, executablePath, npmCommand} from "./harness";
 import {probeInteractiveHost} from "./interactive-host";
 
 interface PackageRegistry {
@@ -34,6 +34,26 @@ export async function probeOpencode({
   workspace,
   environment,
 }: OpencodeHostProbeOptions): Promise<void> {
+  const host = JSON.parse(
+    await readFile(join(hostRoot, "node_modules", "opencode-ai", "package.json"), "utf8")
+  ) as {version?: unknown};
+  assert(typeof host.version === "string", "Installed OpenCode version is unavailable.");
+  // Prepare the host's own SDK outside the interactive dispatch deadline. Recent hosts install
+  // it on first startup, delaying plugin discovery while fetching the complete registry history.
+  await harness.run(
+    npmCommand(),
+    [
+      "install",
+      "--prefix",
+      join(home, ".config", "opencode"),
+      "--ignore-scripts",
+      "--no-audit",
+      "--no-fund",
+      `@opencode-ai/plugin@${host.version}`,
+    ],
+    workspace,
+    environment
+  );
   const registry = await startPackageRegistry(packageTarball, packageVersion);
   const npmConfigPath = join(home, ".npmrc");
   try {
@@ -50,6 +70,8 @@ export async function probeOpencode({
         ...environment,
         NPM_CONFIG_CACHE: join(home, "opencode-npm-cache"),
         NPM_CONFIG_USERCONFIG: npmConfigPath,
+        OPENCODE_DISABLE_AUTOUPDATE: "1",
+        OPENCODE_DISABLE_MODELS_FETCH: "1",
         XDG_CACHE_HOME: join(home, ".cache"),
       },
       readiness: /ctrl\+p\s+commands|Ask anything/i,

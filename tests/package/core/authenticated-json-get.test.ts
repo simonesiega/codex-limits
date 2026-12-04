@@ -111,36 +111,50 @@ test("authenticatedJsonGet rejects a fetch response without a readable bounded b
 });
 
 test("authenticatedJsonGet cancels a streamed fetch body that exceeds its byte limit", async () => {
-  const chunks = [new TextEncoder().encode('{"value":"'), new TextEncoder().encode("too-large")];
-  let readIndex = 0;
-  let cancellations = 0;
-  const result = await authenticatedJsonGet(
-    request(
-      async () => ({
-        ok: true,
-        status: 200,
-        body: {
-          getReader: () => ({
-            read: async () => {
-              const chunk = chunks[readIndex];
-              if (!chunk) {
-                return {done: true};
-              }
-              readIndex += 1;
-              return {done: false, value: chunk};
-            },
-            cancel: async () => {
-              cancellations += 1;
-            },
-          }),
-        },
-      }),
-      {maxResponseBytes: 12}
-    )
-  );
+  for (const cancellationFails of [false, true]) {
+    const chunks = [
+      new TextEncoder().encode('{"value":"'),
+      new TextEncoder().encode("too-large"),
+      new TextEncoder().encode("must-not-be-read"),
+    ];
+    let readIndex = 0;
+    let cancellations = 0;
+    const result = await authenticatedJsonGet(
+      request(
+        async () => ({
+          ok: true,
+          status: 200,
+          body: {
+            getReader: () => ({
+              read: async () => {
+                const chunk = chunks[readIndex];
+                if (!chunk) {
+                  return {done: true};
+                }
+                readIndex += 1;
+                return {done: false, value: chunk};
+              },
+              cancel: async () => {
+                cancellations += 1;
+                if (cancellationFails) {
+                  throw new Error("private cancellation failure");
+                }
+              },
+            }),
+          },
+        }),
+        {maxResponseBytes: 12}
+      )
+    );
 
-  expect(result).toEqual({ok: false, code: "response-too-large", status: null});
-  expect(cancellations).toBe(1);
+    expect(result, `cancellation fails: ${cancellationFails}`).toEqual({
+      ok: false,
+      code: "response-too-large",
+      status: null,
+    });
+    expect(readIndex).toBe(2);
+    expect(cancellations).toBe(1);
+  }
 });
 
 test("authenticatedJsonGet cancels non-successful fetch bodies without reading them", async () => {

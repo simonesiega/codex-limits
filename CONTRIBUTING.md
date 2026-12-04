@@ -87,7 +87,7 @@ Run the complete local validation pipeline:
 bun run check
 ```
 
-`bun run check` verifies formatting, documentation, types, coverage-enforced tests, production builds, and the packed npm artifact.
+`bun run check` verifies formatting, documentation, types, coverage-enforced tests, production builds, and the packed npm artifact. Package validation also checks documentation links and heading anchors inside the extracted tarball so repository-only files cannot hide missing installed references.
 
 Useful focused commands:
 
@@ -103,6 +103,8 @@ Useful focused commands:
 | `bun run build`         | Build the production package.                                   |
 | `bun run format`        | Format the repository.                                          |
 | `bun run format:check`  | Check formatting without modifying files.                       |
+
+See the [test inventory](tests/TEST.md) for the purpose of every test, shared fixtures, and checks outside the Bun test suite. Update the inventory when a test's title, location, or purpose changes.
 
 Coverage excludes test files and test-support code under `tests`. Bun enforces per-file regression floors of **84% line coverage** and **90% function coverage** for loaded source files. `bun run check` uses the same coverage command and fails when a loaded source file drops below either floor.
 
@@ -123,7 +125,7 @@ The release workflow will refuse a reused version, a missing dated changelog sec
 
 ### Real-agent compatibility checks
 
-The `Check` workflow also runs `bun run agents:compat` against packed artifacts in real OpenCode, pi, and GitHub Copilot CLI installations. These host probes run outside the normal local `bun run check` gate because they download and launch external host releases.
+The `Check` workflow also runs `bun run agents:compat` against packed artifacts in real OpenCode, pi, and GitHub Copilot CLI installations. These host probes run outside the normal local `bun run check` gate because they download and launch external host releases. OpenCode probes prepare the matching host SDK before the interactive deadline and disable unrelated model-catalog and update requests. Copilot probes confirm only the isolated workspace and managed `user:codex-limits` extension before dispatch.
 
 The compatibility entry point, [`scripts/check-agent-compatibility.ts`](scripts/check-agent-compatibility.ts), owns isolated package setup plus the shared install and uninstall lifecycle. Focused modules under [`scripts/agent-compatibility`](scripts/agent-compatibility) own host-specific behavior:
 
@@ -203,7 +205,7 @@ Update the canonical guide whenever behavior, setup, compatibility, output, or s
 
 Keep documentation changes consistent with these rules:
 
-- use relative links for files in this repository;
+- use relative links between files included in the npm package; link to GitHub for repository-only documents, source files, and media so the installed guides do not reference missing local files;
 - keep commands executable from their documented working directory;
 - keep heading anchors stable when another file links to them;
 - keep deep safety behavior in [`SECURITY.md`](SECURITY.md), support requirements in [Compatibility](docs/guides/compatibility.md), cross-surface diagnosis in [Troubleshooting](docs/guides/troubleshooting.md), and agent-specific setup, removal, and troubleshooting in the matching guide under [`docs/guides/agents`](docs/guides/agents);

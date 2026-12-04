@@ -91,7 +91,7 @@ The CLI intentionally skips unsafe, unreadable, oversized, or symbolic-link entr
 ## The dashboard does not render correctly
 
 - Confirm that the command is running in an interactive terminal.
-- Resize very narrow or short terminals; the dashboard switches to compact layouts automatically.
+- Resize very narrow or short terminals, then rerun the dashboard. It selects a compact or text-summary layout from the terminal dimensions captured at startup.
 - Use `codex-limits status`, `codex-limits coupons`, or JSON output when Ink rendering is unavailable.
 - Check [terminal compatibility](compatibility.md#terminal-and-automation-compatibility).
 

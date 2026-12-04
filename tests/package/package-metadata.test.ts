@@ -129,7 +129,9 @@ test("package metadata includes runtime and offline reference files only", async
   expect(packageJson.dependencies ?? {}).toEqual({});
   expect(packageJson.overrides).toMatchObject({
     "brace-expansion": "5.0.12",
+    "cross-spawn": "7.1.0",
     "fast-uri": "3.1.9",
+    minimatch: "11.0.10",
     "shell-quote": "1.12.0",
     toml: "5.0.1",
     undici: "8.12.4",

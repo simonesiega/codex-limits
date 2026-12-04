@@ -38,7 +38,10 @@ export function probeCopilot({
     readiness: /commands|Please use \/login/i,
     expectedOutput: /Live usage requires Codex authentication/i,
     commandCompletion: /Check Codex limits, resets, and credits/i,
-    startupConfirmation: /Do you trust the files in this folder\?/i,
+    startupConfirmations: [
+      /Do you trust the files in this folder\?/i,
+      /Launch extension "user:codex-limits"\?/i,
+    ],
     useTmux: true,
   });
 }

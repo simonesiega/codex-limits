@@ -11,24 +11,54 @@ const SECRET_TOKEN = "fake-secret-access-token";
 const SECRET_ACCOUNT = "fake-private-account-id";
 
 test("credential discovery classifies complete and partial environment overrides", async () => {
-  const complete = await resolveCodexCredentialResult({
-    env: {
-      CODEX_LIMITS_ACCESS_TOKEN: ` ${SECRET_TOKEN} `,
-      CODEX_LIMITS_ACCOUNT_ID: ` ${SECRET_ACCOUNT} `,
-    },
-  });
-  const partial = await resolveCodexCredentialResult({
-    env: {CODEX_LIMITS_ACCESS_TOKEN: SECRET_TOKEN},
-  });
+  await withTempDirectory("codex-limits-auth-precedence-", async (home) => {
+    const authFile = join(home, "auth.json");
+    await writeFile(
+      authFile,
+      JSON.stringify({tokens: {access_token: "fake-file-token", account_id: "fake-file-account"}}),
+      "utf8"
+    );
+    const cases = [
+      {
+        name: "complete overrides take precedence over the auth file",
+        env: {
+          CODEX_LIMITS_ACCESS_TOKEN: ` ${SECRET_TOKEN} `,
+          CODEX_LIMITS_ACCOUNT_ID: ` ${SECRET_ACCOUNT} `,
+        },
+        status: "configured",
+        credentials: {accessToken: SECRET_TOKEN, accountId: SECRET_ACCOUNT},
+        diagnosticCodes: [],
+      },
+      {
+        name: "a token alone cannot borrow an account from the auth file",
+        env: {CODEX_LIMITS_ACCESS_TOKEN: SECRET_TOKEN},
+        status: "partial",
+        credentials: null,
+        diagnosticCodes: ["auth.environment.partial"],
+      },
+      {
+        name: "an account alone cannot borrow a token from the auth file",
+        env: {CODEX_LIMITS_ACCOUNT_ID: SECRET_ACCOUNT},
+        status: "partial",
+        credentials: null,
+        diagnosticCodes: ["auth.environment.partial"],
+      },
+    ] as const;
 
-  expect(complete.status).toBe("configured");
-  expect(complete.credentials).toEqual({accessToken: SECRET_TOKEN, accountId: SECRET_ACCOUNT});
-  expect(partial.status).toBe("partial");
-  expect(partial.credentials).toBeNull();
-  expect(partial.diagnostics.map((diagnostic) => diagnostic.code)).toEqual([
-    "auth.environment.partial",
-  ]);
-  expect(JSON.stringify(partial)).not.toContain(SECRET_TOKEN);
+    for (const item of cases) {
+      const result = await resolveCodexCredentialResult({env: item.env, authFile});
+
+      expect(result.status, item.name).toBe(item.status);
+      expect(result.credentials, item.name).toEqual(item.credentials);
+      expect(
+        result.diagnostics.map((diagnostic) => diagnostic.code),
+        item.name
+      ).toEqual([...item.diagnosticCodes]);
+      expect(JSON.stringify(result.diagnostics), item.name).not.toContain(SECRET_TOKEN);
+      expect(JSON.stringify(result.diagnostics), item.name).not.toContain(SECRET_ACCOUNT);
+      expect(JSON.stringify(result.diagnostics), item.name).not.toContain(home);
+    }
+  });
 });
 
 test("credential discovery safely classifies malformed and oversized auth files", async () => {

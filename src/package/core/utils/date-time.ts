@@ -63,24 +63,25 @@ export function formatDuration(durationMs: number, options: DurationFormatOption
   return parts.length > 0 ? parts.join(" ") : includeSeconds ? `${seconds}s` : "0m";
 }
 
-/** Parses seconds, milliseconds, numeric strings, or date strings into a valid date. */
+/** Parses seconds, milliseconds, or date strings, rejecting UTC years outside RFC 3339's range. */
 export function parseDateValue(value: unknown): Date | null {
+  let date: Date;
   if (typeof value === "number" && Number.isFinite(value)) {
     const timestampMs = value < 10_000_000_000 ? value * 1000 : value;
-    const date = new Date(timestampMs);
-    return Number.isNaN(date.getTime()) ? null : date;
-  }
-
-  if (typeof value === "string" && value.trim().length > 0) {
+    date = new Date(timestampMs);
+  } else if (typeof value === "string" && value.trim().length > 0) {
     const trimmed = value.trim();
     const numericValue = Number(trimmed);
     if (Number.isFinite(numericValue)) {
       return parseDateValue(numericValue);
     }
-    const date = new Date(trimmed);
-    return Number.isNaN(date.getTime()) ? null : date;
+    date = new Date(trimmed);
+  } else {
+    return null;
   }
-  return null;
+
+  const year = date.getUTCFullYear();
+  return year >= 0 && year <= 9999 ? date : null;
 }
 
 /** Formats a date with an unambiguous local calendar year for detailed output. */

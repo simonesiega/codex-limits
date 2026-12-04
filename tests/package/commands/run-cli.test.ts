@@ -2,9 +2,16 @@
  * @fileoverview Behavioral coverage for run cli. The cases document the supported contract and isolate filesystem, network, or host state where applicable.
  */
 import {expect, test} from "bun:test";
+import {writeFile} from "node:fs/promises";
+import {join} from "node:path";
+import Ajv2020 from "ajv/dist/2020";
+import addFormats from "ajv-formats";
 import type {AgentIntegration} from "@/agents";
 import {runCli} from "@/package/commands/run-cli";
 import {unavailableCoupons} from "@/package/core/coupons/reset-coupons";
+import {getCodexLimits} from "@/package/core/limits";
+import schema from "@root/docs/schema/codex-limits.schema.json";
+import {withTempDirectory} from "@tests/helpers/temp-directory";
 import {createFakeCouponResult, createFakeLimitsResult} from "@tests/package/fixtures/fake-results";
 
 function createDiagnosticIntegration(
@@ -93,6 +100,58 @@ test("runCli preserves the complete limits JSON contract", async () => {
   expect(Object.keys(parsed as object)).toEqual(["windows", "coupons", "warnings"]);
   expect(output.join("")).not.toContain("RateLimitResetCredit_test");
   expect(output.join("")).not.toContain("codex_rate_limits");
+});
+
+test("limits JSON stays schema-valid when local reset timestamps have extended years", async () => {
+  const validator = new Ajv2020({strict: true});
+  addFormats(validator);
+  const validate = validator.compile(schema);
+
+  await withTempDirectory("codex-limits-json-dates-", async (home) => {
+    for (const resetsAt of [8_640_000_000_000_000, "-000001-12-31T23:59:59.999Z"]) {
+      await writeFile(
+        join(home, "limits.json"),
+        JSON.stringify({
+          fiveHour: {usedPercent: 20, resetsAt},
+          weekly: {usedPercent: 40, resetsAt},
+        }),
+        "utf8"
+      );
+      const output: string[] = [];
+      const errors: string[] = [];
+      const exitCode = await runCli(["--json"], {
+        io: {
+          stdout: (text) => output.push(text),
+          stderr: (text) => errors.push(text),
+        },
+        usage: {
+          loadLimits: () =>
+            getCodexLimits({
+              env: {CODEX_LIMITS_HOME: home},
+              homeDirectory: home,
+              appData: home,
+              localAppData: home,
+              includeCoupons: false,
+            }),
+        },
+      });
+      const parsed = JSON.parse(output.join(""));
+
+      expect(exitCode, String(resetsAt)).toBe(0);
+      expect(errors, String(resetsAt)).toEqual([]);
+      expect(validate(parsed), JSON.stringify(validate.errors)).toBe(true);
+      expect(parsed.windows.fiveHour).toMatchObject({
+        remainingPercent: 80,
+        resetsAt: null,
+        resetsIn: null,
+      });
+      expect(parsed.windows.weekly).toMatchObject({
+        remainingPercent: 60,
+        resetsAt: null,
+        resetsIn: null,
+      });
+    }
+  });
 });
 
 test("runCli returns deterministic usage-threshold exit codes at boundaries", async () => {

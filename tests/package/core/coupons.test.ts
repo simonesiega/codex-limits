@@ -231,17 +231,25 @@ test("getResetCoupons rejects fractional and unsafe coupon counts", async () => 
 
 test("getResetCoupons reads detected Codex auth file without exposing secrets", async () => {
   await withAuthHome(async (home) => {
+    const headers: Array<Record<string, string>> = [];
     const result = await getResetCoupons({
       env: {CODEX_LIMITS_HOME: home},
       homeDirectory: join(home, "unused"),
-      fetch: async () =>
-        createFetchResponse(
+      fetch: async (_url, init) => {
+        headers.push(init.headers);
+        return createFetchResponse(
           JSON.stringify({credits: [{status: "available", expires_at: "2026-07-11T20:38:07Z"}]})
-        ),
+        );
+      },
       now: new Date("2026-07-10T20:38:07Z"),
     });
 
     expect(result.status).toBe("available");
+    expect(headers).toHaveLength(1);
+    expect(headers[0]).toMatchObject({
+      Authorization: "Bearer fake-secret-token",
+      "ChatGPT-Account-ID": "fake-account-id",
+    });
     expect(JSON.stringify(result)).not.toContain("fake-secret-token");
     expect(JSON.stringify(result)).not.toContain("fake-account-id");
   });
@@ -249,14 +257,17 @@ test("getResetCoupons reads detected Codex auth file without exposing secrets", 
 
 test("getResetCoupons returns unavailable without credentials", async () => {
   const missingHome = join(tmpdir(), `codex-limits-missing-auth-${crypto.randomUUID()}`);
+  let requests = 0;
   const result = await getResetCoupons({
     env: {},
     homeDirectory: missingHome,
     fetch: async () => {
-      throw new Error("should not fetch");
+      requests += 1;
+      return createFetchResponse(JSON.stringify({available_count: 0, credits: []}));
     },
   });
 
+  expect(requests).toBe(0);
   expect(result.status).toBe("unavailable");
   expect(result.warnings.join("\n")).toContain("Live reset coupons require");
 });

@@ -167,7 +167,11 @@ async function readFetchJson(response: FetchResponseLike, maxBytes: number): Pro
 
       totalBytes += chunk.value.byteLength;
       if (totalBytes > maxBytes) {
-        await reader.cancel?.();
+        try {
+          await reader.cancel?.();
+        } catch {
+          // Cleanup must not hide the size rejection or trigger a transport retry.
+        }
         throw new ResponseTooLargeError();
       }
       chunks.push(chunk.value);

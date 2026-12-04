@@ -144,7 +144,7 @@ validated command registry
       └── completion model → Bash, Zsh, Fish, PowerShell, or Nushell script
 ```
 
-The registry in [`src/package/commands/command-registry.ts`](../../src/package/commands/command-registry.ts) composes every command definition. Those definitions already contain command paths, aliases, descriptions, options, positional arguments, allowed choices, and safety classifications. The completion formatter in [`src/package/commands/completions/format.ts`](../../src/package/commands/completions/format.ts) reads that metadata instead of maintaining another command list.
+The registry in [`src/package/commands/command-registry.ts`](https://github.com/simonesiega/codex-limits/blob/main/src/package/commands/command-registry.ts) composes every command definition. Those definitions already contain command paths, aliases, descriptions, options, positional arguments, allowed choices, and safety classifications. The completion formatter in [`src/package/commands/completions/format.ts`](https://github.com/simonesiega/codex-limits/blob/main/src/package/commands/completions/format.ts) reads that metadata instead of maintaining another command list.
 
 | Stage                 | Behavior                                                                                                |
 | --------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -177,5 +177,5 @@ Restart the shell after removal.
 
 - [Command reference](../../README.md#usage) — Public CLI commands and options.
 - [Compatibility](compatibility.md#tested-shell-completion-generation) — Native parser validation and tested shell environments.
-- [Contributing](../../CONTRIBUTING.md#code-guidelines) — Command registry and testing conventions.
+- [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md#code-guidelines) — Command registry and testing conventions.
 - [Documentation hub](../README.md) — Task-oriented project documentation index.

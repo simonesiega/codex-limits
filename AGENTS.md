@@ -101,6 +101,7 @@ CODE_OF_CONDUCT.md                          → Community behavior, reporting, a
 CHANGELOG.md                                → Released and unreleased user-facing changes.
 SECURITY.md                                 → Data-access, command-safety, and disclosure policy.
 AGENTS.md                                   → Repository instructions for coding agents.
+tests/TEST.md                               → Per-test behavior inventory, fixtures, and separate validation checks.
 docs/README.md                              → Task-oriented documentation hub.
 docs/guides/json-output.md                  → Public JSON contracts and automation guidance.
 docs/guides/shell-completions.md            → Shell setup and registry-driven completion generation.

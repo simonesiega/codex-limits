@@ -15,6 +15,7 @@ import {
 import {assertValidCommandRegistry} from "@/package/commands/registry-validation";
 import {runCli} from "@/package/commands/run-cli";
 import {createCliRuntime} from "@/package/commands/runtime";
+import {runCommand} from "@root/scripts/package-validation/command";
 import {withTempDirectory} from "@tests/helpers/temp-directory";
 
 const registry = createCommandRegistry(createCliRuntime());
@@ -37,15 +38,25 @@ test("completions command generates a native script for every supported shell", 
   for (const item of cases) {
     const output: string[] = [];
     const errors: string[] = [];
+    let dataAccesses = 0;
+    const rejectDataAccess = async (): Promise<never> => {
+      dataAccesses += 1;
+      throw new Error("Completion generation must not load Codex data.");
+    };
     const exitCode = await runCli(["completions", item.shell], {
       io: {
         stdout: (text) => output.push(text),
         stderr: (text) => errors.push(text),
       },
+      usage: {loadLimits: rejectDataAccess},
+      coupons: {loadCoupons: rejectDataAccess},
+      doctor: {loadCodexDiagnostics: rejectDataAccess},
+      reset: {loadCoupons: rejectDataAccess, consumeCoupon: rejectDataAccess},
     });
     const script = output.join("");
 
     expect(exitCode, item.shell).toBe(0);
+    expect(dataAccesses, item.shell).toBe(0);
     expect(errors, item.shell).toEqual([]);
     expect(script, item.shell).toContain(item.marker);
     expect(script, item.shell).toContain("agents");
@@ -239,13 +250,10 @@ async function runShellParser(
   executable: string,
   args: readonly string[]
 ): Promise<{exitCode: number; stdout: string; stderr: string}> {
-  const proc = Bun.spawn([executable, ...args], {stderr: "pipe", stdout: "pipe"});
-  const [stdout, stderr, exitCode] = await Promise.all([
-    new Response(proc.stdout).text(),
-    new Response(proc.stderr).text(),
-    proc.exited,
-  ]);
-  return {exitCode, stdout, stderr};
+  return runCommand(executable, [...args], process.cwd(), process.env, {
+    timeoutMs: 5_000,
+    maxOutputBytes: 64 * 1024,
+  });
 }
 
 function createAwkwardRegistry(): CommandRegistry {

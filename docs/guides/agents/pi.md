@@ -75,7 +75,7 @@ Restart pi or run `/reload`, then invoke:
 
 <p align="center">
   <img
-    src="../../assets/agents/pi/pi_result.png"
+    src="https://raw.githubusercontent.com/simonesiega/codex-limits/main/docs/assets/agents/pi/pi_result.png"
     alt="Codex Limits themed usage overlay running inside pi"
     width="740"
   />

@@ -4,6 +4,8 @@
 
 This documentation is organized by task. The root README is the product overview, while the guides below provide the canonical reference for specific areas.
 
+The npm package includes the reference guides, schemas, and examples for offline use. Repository-only documents, source files, and media link to GitHub and require an internet connection.
+
 [Compatibility](guides/compatibility.md) owns support requirements, [`SECURITY.md`](../SECURITY.md) owns deep safety behavior, [Troubleshooting](guides/troubleshooting.md) owns cross-surface diagnosis, and each agent guide owns that integration's setup, removal, and troubleshooting.
 
 ## Start here
@@ -13,7 +15,7 @@ This documentation is organized by task. The root README is the product overview
 - **Enabling command completion?** Follow the [Bash, Zsh, Fish, PowerShell, or Nushell setup](guides/shell-completions.md).
 - **Installing or removing an agent command?** Open the [agent integrations guide](guides/agent-integrations.md), then choose [OpenCode](guides/agents/opencode.md), [pi](guides/agents/pi.md), or [GitHub Copilot CLI](guides/agents/copilot.md).
 - **Diagnosing an environment?** Run `codex-limits doctor`, then use [Troubleshooting](guides/troubleshooting.md) and check the relevant [compatibility requirements](guides/compatibility.md).
-- **Contributing?** Start with [Contributing](../CONTRIBUTING.md), beginning with [Finding work](../CONTRIBUTING.md#finding-work).
+- **Contributing?** Start with [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md), beginning with [Finding work](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md#finding-work).
 
 ## Documentation index
 
@@ -41,12 +43,13 @@ This documentation is organized by task. The root README is the product overview
 
 ### Development and security
 
-| Guide                                    | Covers                                                                                                |
-| ---------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| [Contributing](../CONTRIBUTING.md)       | Repository setup, architecture boundaries, tests, documentation rules, and pull-request expectations. |
-| [Code of Conduct](../CODE_OF_CONDUCT.md) | Community behavior, private conduct reporting, and enforcement guidelines.                            |
-| [Security](../SECURITY.md)               | Responsible disclosure, local-data and network boundaries, command safety, and release security.      |
-| [Changelog](../CHANGELOG.md)             | Released behavior and current unreleased changes.                                                     |
+| Guide                                                                                       | Covers                                                                                                |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md)       | Repository setup, architecture boundaries, tests, documentation rules, and pull-request expectations. |
+| [Test inventory](https://github.com/simonesiega/codex-limits/blob/main/tests/TEST.md)       | Every test's protected behavior, shared fixtures, and separate package/host validation checks.        |
+| [Code of Conduct](https://github.com/simonesiega/codex-limits/blob/main/CODE_OF_CONDUCT.md) | Community behavior, private conduct reporting, and enforcement guidelines.                            |
+| [Security](../SECURITY.md)                                                                  | Responsible disclosure, local-data and network boundaries, command safety, and release security.      |
+| [Changelog](../CHANGELOG.md)                                                                | Released behavior and current unreleased changes.                                                     |
 
 ### Schemas, examples and assets
 
@@ -55,5 +58,5 @@ This documentation is organized by task. The root README is the product overview
 | [Complete limits example](examples/codex-limits-output.example.json) and [schema](schema/codex-limits.schema.json)        | Resources for validating `codex-limits --json`.                   |
 | [Coupon example](examples/codex-limits-coupons-output.example.json) and [schema](schema/codex-limits-coupons.schema.json) | Resources for validating `coupons --json`.                        |
 | [Doctor example](examples/codex-limits-doctor-output.example.json) and [schema](schema/codex-limits-doctor.schema.json)   | Resources for validating `doctor --json`.                         |
-| [Product showcase](../SHOWCASE.md)                                                                                        | Visual tour of the dashboard, compact CLI, and agent integration. |
-| [`assets/`](assets/)                                                                                                      | Documentation screenshots and project identity assets.            |
+| [Product showcase](https://github.com/simonesiega/codex-limits/blob/main/SHOWCASE.md)                                     | Visual tour of the dashboard, compact CLI, and agent integration. |
+| [`assets/`](https://github.com/simonesiega/codex-limits/tree/main/docs/assets)                                            | Documentation screenshots and project identity assets.            |

@@ -5,6 +5,7 @@ import {expect, test} from "bun:test";
 import {mkdir} from "node:fs/promises";
 import {join} from "node:path";
 import {fileURLToPath} from "node:url";
+import {runCommand} from "@root/scripts/package-validation/command";
 import {withTempDirectory} from "@tests/helpers/temp-directory";
 
 const postinstallScript = fileURLToPath(import.meta.resolve("@root/scripts/postinstall.cjs"));
@@ -12,17 +13,13 @@ const postinstallScript = fileURLToPath(import.meta.resolve("@root/scripts/posti
 test("postinstall only prints explicit agent setup guidance for global installs", async () => {
   await withTempDirectory("codex-limits-postinstall-", async (installRoot) => {
     const {CI: _ci, CODEX_LIMITS_SKIP_INIT: _skipInit, ...env} = process.env;
-    const proc = Bun.spawn([process.execPath, postinstallScript], {
-      cwd: installRoot,
-      env: {...env, npm_config_global: "true"},
-      stderr: "pipe",
-      stdout: "pipe",
-    });
-    const [stdout, stderr, exitCode] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-      proc.exited,
-    ]);
+    const {stdout, stderr, exitCode} = await runCommand(
+      process.execPath,
+      [postinstallScript],
+      installRoot,
+      {...env, npm_config_global: "true"},
+      {timeoutMs: 5_000, maxOutputBytes: 64 * 1024}
+    );
 
     expect(exitCode).toBe(0);
     expect(stderr).toBe("");
@@ -62,17 +59,13 @@ test("postinstall stays silent in non-global, CI, source, skipped, and OpenCode 
       if (item.src) {
         await mkdir(join(item.cwd, "src"));
       }
-      const proc = Bun.spawn([process.execPath, postinstallScript], {
-        cwd: item.cwd,
-        env: {...baseEnv, ...item.env},
-        stderr: "pipe",
-        stdout: "pipe",
-      });
-      const [stdout, stderr, exitCode] = await Promise.all([
-        new Response(proc.stdout).text(),
-        new Response(proc.stderr).text(),
-        proc.exited,
-      ]);
+      const {stdout, stderr, exitCode} = await runCommand(
+        process.execPath,
+        [postinstallScript],
+        item.cwd,
+        {...baseEnv, ...item.env},
+        {timeoutMs: 5_000, maxOutputBytes: 64 * 1024}
+      );
 
       expect(exitCode, item.name).toBe(0);
       expect(stdout, item.name).toBe("");

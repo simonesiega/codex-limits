@@ -14,12 +14,22 @@ const ROOT_DOCUMENTS = [
   "SECURITY.md",
   "CHANGELOG.md",
   "AGENTS.md",
+  "tests/TEST.md",
 ];
-const root = resolve(import.meta.dir, "..");
-const markdownFiles = [
-  ...ROOT_DOCUMENTS.map((path) => resolve(root, path)),
-  ...(await findMarkdownFiles(resolve(root, "docs"))),
-].sort();
+const args = process.argv.slice(2);
+if (args.length > 0 && (args.length !== 2 || args[0] !== "--package-root" || !args[1])) {
+  throw new Error("Usage: check-doc-links.ts [--package-root <directory>]");
+}
+const packageRoot = args[1];
+const root = packageRoot ? resolve(packageRoot) : resolve(import.meta.dir, "..");
+const markdownFiles = (
+  packageRoot
+    ? await findMarkdownFiles(root)
+    : [
+        ...ROOT_DOCUMENTS.map((path) => resolve(root, path)),
+        ...(await findMarkdownFiles(resolve(root, "docs"))),
+      ]
+).sort();
 const anchorCache = new Map<string, Set<string>>();
 const errors: string[] = [];
 let localLinkCount = 0;
@@ -159,9 +169,57 @@ function normalizeReferenceLabel(value: string): string {
 }
 
 function maskCode(content: string): string {
+  return maskNonRenderedBlocks(content).replace(/(`+)[^`\n]*\1/g, (code) =>
+    code.replace(/[^\n]/g, " ")
+  );
+}
+
+/** Keeps source offsets stable while excluding fenced examples and HTML comments. */
+function maskNonRenderedBlocks(content: string): string {
+  let fence: {marker: string; length: number} | null = null;
+  let insideComment = false;
+  const mask = (value: string): string => value.replace(/[^\r\n]/g, " ");
+
   return content
-    .replace(/^( {0,3})(`{3,}|~{3,}).*?^\1\2\s*$/gms, (block) => block.replace(/[^\n]/g, " "))
-    .replace(/(`+)[^`\n]*\1/g, (code) => code.replace(/[^\n]/g, " "));
+    .split("\n")
+    .map((line) => {
+      if (fence) {
+        const closing = /^ {0,3}(`+|~+)[ \t]*\r?$/.exec(line)?.[1];
+        if (closing && closing[0] === fence.marker && closing.length >= fence.length) {
+          fence = null;
+        }
+        return mask(line);
+      }
+
+      let visible = line;
+      if (insideComment) {
+        const end = line.indexOf("-->");
+        if (end === -1) {
+          return mask(line);
+        }
+        visible = mask(line.slice(0, end + 3)) + line.slice(end + 3);
+        insideComment = false;
+      }
+
+      const opening = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(visible);
+      if (opening && !(opening[1]![0] === "`" && opening[2]!.includes("`"))) {
+        fence = {marker: opening[1]![0]!, length: opening[1]!.length};
+        return mask(visible);
+      }
+
+      // A comment delimiter inside an inline code span is literal text, not a comment opener.
+      return visible.replace(
+        /(`+)[^`]*?\1|<!--[\s\S]*?(?:-->|$)/g,
+        (value, codeSpan: string | undefined) => {
+          if (codeSpan) {
+            return value;
+          }
+          insideComment = !value.endsWith("-->");
+          return mask(value);
+        }
+      );
+    })
+    .join("\n");
 }
 
 async function validateLocalTarget(
@@ -240,10 +298,10 @@ async function anchorsFor(file: string): Promise<Set<string>> {
     return cached;
   }
 
-  const content = await readFile(file, "utf8");
+  const content = maskNonRenderedBlocks(await readFile(file, "utf8"));
   const anchors = new Set<string>();
   const slugCounts = new Map<string, number>();
-  const heading = /^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm;
+  const heading = /^ {0,3}#{1,6}[ \t]+(.+?)[ \t]*#*[ \t]*\r?$/gm;
   const explicitAnchor = /\b(?:id|name)\s*=\s*(?:"([^"]+)"|'([^']+)')/gi;
 
   for (const match of content.matchAll(heading)) {
@@ -256,7 +314,7 @@ async function anchorsFor(file: string): Promise<Set<string>> {
     slugCounts.set(baseSlug, duplicateCount + 1);
     anchors.add(duplicateCount === 0 ? baseSlug : `${baseSlug}-${duplicateCount}`);
   }
-  for (const match of content.matchAll(explicitAnchor)) {
+  for (const match of maskCode(content).matchAll(explicitAnchor)) {
     const anchor = match[1] ?? match[2];
     if (anchor) {
       anchors.add(anchor.toLowerCase());

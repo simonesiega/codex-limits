@@ -22,6 +22,7 @@ async function runReset(options: ResetRunOptions) {
   const errors: string[] = [];
   const questions: string[] = [];
   const consumed: string[] = [];
+  const events: string[] = [];
   let loads = 0;
   let closed = false;
   const prompt = Object.assign(
@@ -30,6 +31,7 @@ async function runReset(options: ResetRunOptions) {
       if (options.promptFailure === "answer") {
         throw new Error("Bearer fake-secret-token at C:/private/auth.json");
       }
+      events.push("answer");
       return options.answer ?? "y";
     },
     {
@@ -44,7 +46,12 @@ async function runReset(options: ResetRunOptions) {
 
   const exitCode = await runCli(options.args, {
     io: {
-      stdout: (text) => output.push(text),
+      stdout: (text) => {
+        output.push(text);
+        if (text.includes("Selected coupon:")) {
+          events.push("recap");
+        }
+      },
       stderr: (text) => errors.push(text),
       interactive: options.interactive ?? true,
       createPrompt: () => {
@@ -57,16 +64,18 @@ async function runReset(options: ResetRunOptions) {
     reset: {
       loadCoupons: async () => {
         loads += 1;
+        events.push("load");
         return options.coupons ?? createFakeCouponResult();
       },
       consumeCoupon: async (couponId) => {
+        events.push("consume");
         consumed.push(couponId);
         return options.result ?? {outcome: "reset", windowsReset: 2};
       },
     },
   });
 
-  return {closed, consumed, errors, exitCode, loads, output, questions};
+  return {closed, consumed, errors, events, exitCode, loads, output, questions};
 }
 
 test("reset uses the soonest-expiring coupon only after the recap and y confirmation", async () => {
@@ -75,6 +84,7 @@ test("reset uses the soonest-expiring coupon only after the recap and y confirma
   expect(run.exitCode).toBe(0);
   expect(run.loads).toBe(1);
   expect(run.consumed).toEqual(["RateLimitResetCredit_test-1"]);
+  expect(run.events).toEqual(["load", "recap", "answer", "consume"]);
   expect(run.output.join("")).toContain("Selected coupon: #1 (soonest-expiring available coupon)");
   expect(run.output.join("")).toContain("A consumed coupon cannot be restored.");
   expect(run.output.join("")).toContain(
@@ -96,6 +106,29 @@ test("reset accepts a displayed coupon index and does not consume it when declin
   expect(run.output.join("")).toContain("Selected coupon: #2 (selected coupon index)");
   expect(run.output.join("")).toContain("Reset cancelled. No coupon was used.");
   expect(run.closed).toBe(true);
+});
+
+test("reset accepts only explicit y or yes answers", async () => {
+  const cases = [
+    {answer: "y", confirmed: true},
+    {answer: "yes", confirmed: true},
+    {answer: " YES ", confirmed: true},
+    {answer: "", confirmed: false},
+    {answer: "n", confirmed: false},
+    {answer: "true", confirmed: false},
+    {answer: "y please", confirmed: false},
+  ];
+
+  for (const {answer, confirmed} of cases) {
+    const run = await runReset({args: ["reset", "2"], answer});
+
+    expect(run.exitCode, JSON.stringify(answer)).toBe(0);
+    expect(run.consumed, JSON.stringify(answer)).toEqual(
+      confirmed ? ["RateLimitResetCredit_test-2"] : []
+    );
+    expect(run.closed, JSON.stringify(answer)).toBe(true);
+    expect(run.errors, JSON.stringify(answer)).toEqual([]);
+  }
 });
 
 test("reset requires an interactive terminal", async () => {

@@ -36,7 +36,7 @@ Codex Limits discovers the required local data and credentials automatically for
 | Variable                      | Purpose                                                                                  |
 | ----------------------------- | ---------------------------------------------------------------------------------------- |
 | `CODEX_LIMITS_HOME`           | Overrides the local Codex data directory before all other candidates.                    |
-| `CODEX_HOME`                  | Uses Codex's native home override when `CODEX_LIMITS_HOME` is not set.                   |
+| `CODEX_HOME`                  | Supplies the next Codex home candidate after `CODEX_LIMITS_HOME`.                        |
 | `CODEX_LIMITS_ACCESS_TOKEN`   | Provides an access token for authenticated live usage and reset credit requests.         |
 | `CODEX_LIMITS_ACCOUNT_ID`     | Provides the account ID paired with `CODEX_LIMITS_ACCESS_TOKEN`.                         |
 | `CODEX_LIMITS_USAGE_ENDPOINT` | Overrides the live usage endpoint with HTTPS or loopback HTTP for advanced setups/tests. |
@@ -120,7 +120,7 @@ Requests require complete Codex credentials and use a 10-second timeout by defau
 
 See the [Security policy](../../SECURITY.md#local-data-and-network-behavior) for canonical request, response, endpoint, timestamp, and redemption safeguards.
 
-`CODEX_LIMITS_USAGE_ENDPOINT` can override only the live usage endpoint. Supported overrides use HTTPS, with plain HTTP limited to loopback testing on `localhost`, `127.0.0.1`, or `::1`.
+`CODEX_LIMITS_USAGE_ENDPOINT` can override only the live usage endpoint. Supported overrides use HTTPS, with plain HTTP limited to loopback testing on `localhost`, `127.0.0.1`, or `::1`. An explicit override receives the same authentication headers as the default endpoint; configure only a service you trust. See the [network safety policy](../../SECURITY.md#network-requests).
 
 An internet connection is recommended for current live usage and required for coupon data. The CLI remains usable offline when compatible local usage snapshots exist.
 

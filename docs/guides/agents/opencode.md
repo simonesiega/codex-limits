@@ -61,7 +61,7 @@ Restart OpenCode after installation, then run:
 
 <p align="center">
   <img
-    src="../../assets/agents/opencode/opencode_result.png"
+    src="https://raw.githubusercontent.com/simonesiega/codex-limits/main/docs/assets/agents/opencode/opencode_result.png"
     alt="Codex Limits modal running inside OpenCode"
     width="740"
   />

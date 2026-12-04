@@ -114,12 +114,12 @@ Agent adapters must reuse the shared core rather than independently reading Code
 
 ## Adding another agent
 
-Agent integrations use thin host-specific adapters over the shared core and lifecycle infrastructure. Contributors should follow the complete [Adding a new agent](../../CONTRIBUTING.md#adding-a-new-agent) implementation checklist.
+Agent integrations use thin host-specific adapters over the shared core and lifecycle infrastructure. Contributors should follow the complete [Adding a new agent](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md#adding-a-new-agent) implementation checklist.
 
 ## Related documentation
 
 - [Compatibility](compatibility.md) — Canonical runtime, operating-system, terminal, network, and agent support requirements.
-- [Contributing](../../CONTRIBUTING.md#adding-a-new-agent) — Complete checklist for developing and submitting another agent adapter.
+- [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md#adding-a-new-agent) — Complete checklist for developing and submitting another agent adapter.
 - [Security policy](../../SECURITY.md) — Local-data safeguards, network behavior, and vulnerability reporting.
 - [Troubleshooting](troubleshooting.md) — Cross-surface diagnosis and links to agent-specific problem resolution.
 - [Documentation hub](../README.md) — Task-oriented index for CLI, automation, agent, development, and security guides.

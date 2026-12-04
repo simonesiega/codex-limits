@@ -1,6 +1,6 @@
 # Security Policy
 
-[← Project README](README.md) · [Contributing](CONTRIBUTING.md) · [Documentation hub](docs/README.md)
+[← Project README](README.md) · [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md) · [Documentation hub](docs/README.md)
 
 This policy defines supported versions, responsible vulnerability disclosure, and the canonical security boundaries for local data, network access, reset redemption, agent integrations, diagnostics, commands, dependencies, and releases.
 
@@ -54,13 +54,13 @@ This section is the canonical reference for deep data-access, network, redaction
 
 ### Local data
 
-`codex-limits` keeps raw local Codex files out of public output and uses discovered credentials only for authenticated requests to recognized ChatGPT Codex endpoints. It sends a reset credit redemption request only after the user invokes and confirms `codex-limits reset`.
+`codex-limits` keeps raw local Codex files out of public output and uses discovered credentials only for authenticated requests to the default ChatGPT Codex endpoints or an explicitly configured usage endpoint. It sends a reset credit redemption request only after the user invokes and confirms `codex-limits reset`.
 
 The CLI performs bounded, read-only inspection of recognized Codex home candidates. It reads small non-sensitive JSON state files, bounded `sessions/**/rollout-*.jsonl` logs, and `auth.json` only for credential resolution. Traversal depth, directory entries, file counts, file sizes, JSONL line sizes, response sizes, and rendered coupon counts are limited; nested symbolic links are skipped, and each opened state file must retain an identity that resolves inside the detected Codex home. Filesystem diagnostics are path-free, and fallback reset-duration text is accepted only in a compact normalized form. Raw local files, private paths, and credentials are never returned by the public CLI or JSON contracts.
 
 ### Network requests
 
-For live usage and coupon information, the project contacts the default ChatGPT Codex endpoints. The only environment endpoint override is `CODEX_LIMITS_USAGE_ENDPOINT`, mainly for testing or advanced setups. Overrides must use HTTPS, except for loopback HTTP during local testing; embedded credentials and other protocols are rejected. Authenticated requests reject redirects, use a 10-second timeout and 1 MB response limit by default, and never include credential headers in diagnostics.
+For live usage and coupon information, the project contacts the default ChatGPT Codex endpoints. The only environment endpoint override is `CODEX_LIMITS_USAGE_ENDPOINT`, mainly for testing or advanced setups. Overrides must use HTTPS, except for loopback HTTP during local testing; embedded credentials and other protocols are rejected. An override receives the same bearer token and account-ID headers as the default usage endpoint, so it must identify a service the user trusts. HTTPS validation does not establish service ownership. Authenticated requests reject redirects, use a 10-second timeout and 1 MB response limit by default, and never include credential headers in diagnostics.
 
 ### Reset redemption
 
@@ -74,7 +74,7 @@ Agent lifecycle operations use bounded reads, bound serialized replacements to t
 
 ### Diagnostics
 
-The `codex-limits doctor` command exposes only package/runtime labels and bounded availability statuses. Its Codex, OpenCode, pi, and GitHub Copilot CLI checks never return credential values, private paths, endpoint URLs, configuration contents, or raw local files. The optional live reachability check uses the same authenticated, bounded, redirect-free usage transport as the dashboard.
+The `codex-limits doctor` command exposes only package/runtime labels and bounded availability statuses. Its Codex, OpenCode, pi, and GitHub Copilot CLI checks never return credential values, private paths, endpoint URLs, configuration contents, or raw local files. When complete credentials are available, the live reachability check uses the same authenticated, bounded, redirect-free usage transport as the dashboard; otherwise the endpoint is not checked.
 
 ### Command safety boundaries
 
@@ -132,7 +132,7 @@ The project should:
 - [JSON output](docs/guides/json-output.md) — Public machine-readable fields and deliberately omitted sensitive data.
 - [Troubleshooting](docs/guides/troubleshooting.md) — Safe diagnosis for data, network, terminal, reset, and integration problems.
 - [Agent integrations](docs/guides/agent-integrations.md) — Supported-agent index, shared lifecycle modes, and adapter architecture.
-- [Contributing](CONTRIBUTING.md) — Development workflow, safety rules, and review expectations.
-- [Code of Conduct](CODE_OF_CONDUCT.md) — Community standards and private conduct-reporting guidance.
+- [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md) — Development workflow, safety rules, and review expectations.
+- [Code of Conduct](https://github.com/simonesiega/codex-limits/blob/main/CODE_OF_CONDUCT.md) — Community standards and private conduct-reporting guidance.
 - [Documentation hub](docs/README.md) — Task-oriented index for CLI, automation, agent, development, and security guides.
 - [Project README](README.md) — Product overview, installation, commands, and configuration.

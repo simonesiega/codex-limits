@@ -1,5 +1,5 @@
 <h1 align="center">
-  <img src="docs/assets/logo/title-animation.svg" alt="Codex Limits" width="650" />
+  <img src="https://raw.githubusercontent.com/simonesiega/codex-limits/main/docs/assets/logo/title-animation.svg" alt="Codex Limits" width="650" />
 </h1>
 
 <p align="center">
@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> · <a href="#installation">Installation</a> · <a href="#usage">Usage</a> · <a href="#agent-integrations">Integrations</a> · <a href="docs/README.md">Documentation</a> · <a href="SHOWCASE.md">Showcase</a>
+  <a href="#quick-start">Quick start</a> · <a href="#installation">Installation</a> · <a href="#usage">Usage</a> · <a href="#agent-integrations">Integrations</a> · <a href="docs/README.md">Documentation</a> · <a href="https://github.com/simonesiega/codex-limits/blob/main/SHOWCASE.md">Showcase</a>
 </p>
 
 <p align="center">
@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/promo/promotional-demo.gif" alt="Animated Codex Limits terminal dashboard showing usage windows and reset credits" width="100%" />
+  <img src="https://raw.githubusercontent.com/simonesiega/codex-limits/main/docs/assets/promo/promotional-demo.gif" alt="Animated Codex Limits terminal dashboard showing usage windows and reset credits" width="100%" />
 </p>
 
 ## Overview
@@ -28,7 +28,7 @@
 
 It also provides stable JSON output for automation, safe diagnostics, shell completions, and optional integrations for supported coding agents. Reset-credit redemption is isolated behind an explicit interactive confirmation flow, and public output excludes sensitive credentials, account IDs, private paths, and raw local files.
 
-See the dedicated [visual showcase](SHOWCASE.md) to compare the dashboard, compact CLI, and agent-integrated experience.
+See the dedicated [visual showcase](https://github.com/simonesiega/codex-limits/blob/main/SHOWCASE.md) to compare the dashboard, compact CLI, and agent-integrated experience.
 
 ## Quick start
 
@@ -171,7 +171,7 @@ bun install
 bun run dev
 ```
 
-Use Bun for repository development. See [Contributing](CONTRIBUTING.md#local-development) for the full development and validation workflow.
+Use Bun for repository development. See [Contributing](https://github.com/simonesiega/codex-limits/blob/main/CONTRIBUTING.md#local-development) for the full development and validation workflow.
 
 ## Security
 

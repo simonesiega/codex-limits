@@ -6,6 +6,7 @@ import {mkdir, writeFile} from "node:fs/promises";
 import {join} from "node:path";
 import {getCodexDiagnostics} from "@/package/core/doctor";
 import {getCodexLimits} from "@/package/core/limits";
+import type {JsonGetFailure, LiveEndpointStatus} from "@/package/core/types";
 import {createFetchResponse} from "@tests/helpers/fetch-response";
 import {withTempDirectory} from "@tests/helpers/temp-directory";
 
@@ -69,21 +70,34 @@ test("getCodexDiagnostics skips the endpoint safely when authentication is missi
   });
 });
 
-test("getCodexDiagnostics treats an HTTP response as reachable", async () => {
-  await withTempDirectory("codex-limits-doctor-http-", async (directory) => {
-    const result = await getCodexDiagnostics({
-      env: {
-        CODEX_LIMITS_ACCESS_TOKEN: "fake-secret-token",
-        CODEX_LIMITS_ACCOUNT_ID: "fake-account-id",
-      },
-      homeDirectory: join(directory, "missing-home"),
-      appData: join(directory, "missing-app-data"),
-      localAppData: join(directory, "missing-local-app-data"),
-      transport: async () => ({ok: false, code: "http-error", status: 401}),
-    });
+test("getCodexDiagnostics distinguishes reachable, unreachable, and cancelled requests", async () => {
+  const cases: Array<{failure: JsonGetFailure; liveEndpoint: LiveEndpointStatus}> = [
+    {failure: {ok: false, code: "http-error", status: 401}, liveEndpoint: "reachable"},
+    {failure: {ok: false, code: "invalid-json", status: null}, liveEndpoint: "reachable"},
+    {failure: {ok: false, code: "response-too-large", status: null}, liveEndpoint: "reachable"},
+    {failure: {ok: false, code: "network-error", status: null}, liveEndpoint: "unreachable"},
+    {failure: {ok: false, code: "timeout", status: null}, liveEndpoint: "unreachable"},
+    {failure: {ok: false, code: "invalid-url", status: null}, liveEndpoint: "unreachable"},
+    {failure: {ok: false, code: "unsupported-protocol", status: null}, liveEndpoint: "unreachable"},
+    {failure: {ok: false, code: "aborted", status: null}, liveEndpoint: "not-checked"},
+  ];
 
-    expect(result.authenticationFound).toBe(true);
-    expect(result.liveEndpoint).toBe("reachable");
+  await withTempDirectory("codex-limits-doctor-http-", async (directory) => {
+    for (const {failure, liveEndpoint} of cases) {
+      const result = await getCodexDiagnostics({
+        env: {
+          CODEX_LIMITS_ACCESS_TOKEN: "fake-secret-token",
+          CODEX_LIMITS_ACCOUNT_ID: "fake-account-id",
+        },
+        homeDirectory: join(directory, "missing-home"),
+        appData: join(directory, "missing-app-data"),
+        localAppData: join(directory, "missing-local-app-data"),
+        transport: async () => failure,
+      });
+
+      expect(result.authenticationFound, failure.code).toBe(true);
+      expect(result.liveEndpoint, failure.code).toBe(liveEndpoint);
+    }
   });
 });
 

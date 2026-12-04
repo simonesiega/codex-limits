@@ -18,6 +18,10 @@ All notable changes to codex-limits are documented in this file.
 
 ### Fixed
 
+- Fixed documentation validation accepting heading anchors found only in code examples or HTML comments, including multiline CRLF comments.
+- Fixed real-agent compatibility checks stalling during OpenCode dependency setup or Copilot extension approval.
+- Fixed anomalous usage reset timestamps producing JSON that does not match the published schema.
+- Fixed documentation links in npm packages pointing to excluded repository files and media.
 - Fixed pi compatibility checks rejecting the host's expected no-model warning when running without provider credentials.
 - Fixed Copilot CLI compatibility checks submitting `/codex-limits` before the host finished registering the extension command.
 - Fixed current Copilot CLI compatibility checks aborting on removed remote-session startup flags.
@@ -26,6 +30,9 @@ All notable changes to codex-limits are documented in this file.
 
 ### Security
 
+- Clarified that explicit usage endpoint overrides receive authentication headers and must identify a trusted service.
+- Updated locked `cross-spawn`, `minimatch`, and `ws` dependencies to patched releases.
+- Kept oversized streamed responses rejected when body cancellation fails, preventing unintended transport retries.
 - Updated the transitive `effect` dependency to fix a cookie attribute injection vulnerability.
 - Updated the transitive `shell-quote` dependency to fix a command-injection vulnerability.
 - Kept authenticated response parsing bounded by rejecting non-streaming fetch bodies rather than reading them without a size limit.

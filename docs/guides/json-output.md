@@ -217,7 +217,7 @@ Sanitized example ([see the JSON example](../examples/codex-limits-doctor-output
 }
 ```
 
-`authenticationFound` means complete credentials were discovered; it never exposes or serializes those values. `localUsageFound` means at least one recognized local usage window was read. `liveEndpoint` is `not-checked` when authentication is unavailable, `reachable` when the endpoint returns an HTTP response, and `unreachable` for invalid endpoint configuration, timeouts, or network failures. `agentIntegrations` maps every registered agent ID to its bounded installation check; a value is `unknown` only when that adapter cannot safely determine its state.
+`authenticationFound` reports credential discovery, not successful authorization; it never exposes or serializes those values. `localUsageFound` reports recognized local usage, not its freshness. See [Doctor diagnostics](#doctor-diagnostics) for the field and status meanings.
 
 ## Field reference
 
@@ -231,7 +231,7 @@ Sanitized example ([see the JSON example](../examples/codex-limits-doctor-output
 | `resetsAt`         | Reset timestamp normalized to an ISO 8601 UTC string, or `null`.               |
 | `resetsIn`         | Compact non-negative duration such as `2d 1h 40m`, without seconds, or `null`. |
 
-A whole window is `null` when no recognized data exists for it. When a window is partially available, unknown fields remain present with `null` values. Percentages are clamped to `0`–`100` and rounded to at most one decimal place. When no reset timestamp is available, fallback `resetsIn` text is accepted only in compact `d`, `h`, `m`, and `s` form and is normalized without seconds; unrecognized free-form text is discarded.
+A whole window is `null` when no recognized data exists for it. When a window is partially available, unknown fields remain present with `null` values. Percentages are clamped to `0`–`100` and rounded to at most one decimal place. Reset timestamps outside the four-digit UTC year range (`0000`–`9999`) are treated as unknown so the output remains compatible with the schema's RFC 3339 date-time format. When no reset timestamp is available, fallback `resetsIn` text is accepted only in compact `d`, `h`, `m`, and `s` form and is normalized without seconds; unrecognized free-form text is discarded.
 
 For comparisons and stored data, prefer canonical fields such as `resetsAt` and `expiresAt`. Human-readable fields such as `resetsIn`, `expirationDate`, and `expiresIn` are calculated when the command runs and may depend on the machine's local timezone.
 
@@ -263,7 +263,7 @@ The complete limits contract permits `coupons: null` when a core caller intentio
 | `liveEndpoint`        | `not-checked`, `reachable`, or `unreachable`.                                            |
 | `agentIntegrations`   | Map of registered agent IDs to `installed`, `not-installed`, or `unknown`.               |
 
-`liveEndpoint` is `not-checked` when authentication is unavailable, `reachable` when the endpoint returns an HTTP response, and `unreachable` for invalid endpoint configuration, timeouts, or network failures. An agent integration reports `unknown` only when its adapter cannot safely determine installation state.
+`liveEndpoint` is `not-checked` when authentication is unavailable or the request is cancelled, `reachable` when the endpoint returns an HTTP response (including an authorization denial), and `unreachable` for invalid endpoint configuration, timeouts, or network failures. An agent integration reports `unknown` only when its adapter cannot safely determine installation state.
 
 ## Contract stability
 

@@ -220,6 +220,11 @@ try {
   await run("tar", ["-xzf", packed.filename, "-C", "extract"], temporaryRoot);
 
   const packedRoot = join(extractDirectory, "package");
+  await run(
+    "bun",
+    [join(root, "scripts", "check-doc-links.ts"), "--package-root", packedRoot],
+    root
+  );
   await smokeCli(packedRoot, packageJson.version);
 
   const rootModuleUrl = pathToFileURL(join(packedRoot, "dist", "opencode.js")).href;

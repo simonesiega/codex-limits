@@ -2,16 +2,20 @@
  * @fileoverview Behavioral coverage for codex paths. The cases document the supported contract and isolate filesystem, network, or host state where applicable.
  */
 import {expect, test} from "bun:test";
-import {writeFile} from "node:fs/promises";
-import {join, normalize} from "node:path";
+import {mkdir, writeFile} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {detectCodexHome, getCodexHomeCandidatePaths} from "@/package/core/codex/paths";
 import {withTempDirectory} from "@tests/helpers/temp-directory";
 
 test("detectCodexHome respects CODEX_LIMITS_HOME", async () => {
-  await withTempDirectory("codex-limits-home-", async (home) => {
+  await withTempDirectory("codex-limits-home-", async (root) => {
+    const home = join(root, "product-home");
+    const nativeHome = join(root, "native-home");
+    await Promise.all([mkdir(home), mkdir(nativeHome), mkdir(join(root, ".codex"))]);
     const detection = await detectCodexHome({
-      env: {CODEX_LIMITS_HOME: home},
-      homeDirectory: join(home, "unused-home"),
+      env: {CODEX_LIMITS_HOME: home, CODEX_HOME: nativeHome},
+      homeDirectory: root,
     });
 
     expect(detection.overrideHome).toBe(home);
@@ -22,13 +26,21 @@ test("detectCodexHome respects CODEX_LIMITS_HOME", async () => {
 
 test("detectCodexHome respects CODEX_HOME", async () => {
   await withTempDirectory("codex-home-", async (home) => {
-    const detection = await detectCodexHome({
-      env: {CODEX_HOME: home},
-      homeDirectory: join(home, "unused-home"),
-    });
+    const filePath = join(home, "not-a-directory");
+    await writeFile(filePath, "{}", "utf8");
 
-    expect(detection.foundHome).toBe(home);
-    expect(detection.candidates[0]).toMatchObject({path: home, source: "env"});
+    for (const override of [undefined, join(home, "missing"), filePath]) {
+      const detection = await detectCodexHome({
+        env: {CODEX_LIMITS_HOME: override, CODEX_HOME: home},
+        homeDirectory: join(home, "unused-home"),
+      });
+
+      expect(detection.foundHome, override ?? "no product override").toBe(home);
+      expect(detection.candidates.find((candidate) => candidate.path === home)).toMatchObject({
+        source: "env",
+        exists: true,
+      });
+    }
   });
 });
 
@@ -48,15 +60,41 @@ test("detectCodexHome ignores files as home directories", async () => {
 });
 
 test("getCodexHomeCandidatePaths includes platform defaults", () => {
+  const home = join(tmpdir(), "codex-limits-synthetic-home");
+  const appData = join(home, "AppData", "Roaming");
+  const localAppData = join(home, "AppData", "Local");
   const paths = getCodexHomeCandidatePaths({
-    env: {},
-    homeDirectory: "C:/Users/Fake",
-    appData: "C:/Users/Fake/AppData/Roaming",
+    env: {
+      CODEX_LIMITS_HOME: join(home, "product-home"),
+      CODEX_HOME: join(home, "native-home"),
+    },
+    homeDirectory: home,
+    appData,
+    localAppData,
   });
 
-  expect(paths.length).toBeGreaterThan(1);
-  expect(paths[0]?.path).toContain(".codex");
-  expect(paths.map((candidate) => candidate.path)).toContain(
-    normalize(join("C:/Users/Fake", "Library", "Application Support", "Parall", "Codex", ".codex"))
-  );
+  expect(paths).toEqual([
+    {path: join(home, "product-home"), source: "env"},
+    {path: join(home, "native-home"), source: "env"},
+    {path: join(home, ".codex"), source: "default"},
+    {path: join(home, ".config", "codex"), source: "default"},
+    {path: join(home, "Library", "Application Support", "Codex"), source: "default"},
+    {
+      path: join(home, "Library", "Application Support", "Parall", "Codex", ".codex"),
+      source: "default",
+    },
+    {path: join(appData, "Codex"), source: "default"},
+    {path: join(localAppData, "Codex"), source: "default"},
+  ]);
+
+  const duplicatePaths = getCodexHomeCandidatePaths({
+    env: {
+      CODEX_LIMITS_HOME: join(home, ".codex"),
+      CODEX_HOME: join(home, ".codex", "."),
+    },
+    homeDirectory: home,
+    appData,
+    localAppData,
+  });
+  expect(duplicatePaths).toEqual([{path: join(home, ".codex"), source: "env"}, ...paths.slice(3)]);
 });
