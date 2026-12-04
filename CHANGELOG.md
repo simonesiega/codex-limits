@@ -10,6 +10,16 @@ All notable changes to codex-limits are documented in this file.
 
 ### Changed
 
+### Fixed
+
+### Removed
+
+### Security
+
+## [1.4.0] - 2026-12-04
+
+### Changed
+
 - Updated Copilot SDK, OpenCode plugin, and Prettier dependencies and the pinned CodeQL scanning action.
 - Updated pi host SDKs, React, and Bun type definitions while preserving Node.js 20 CLI compatibility.
 - Kept automated Node.js type updates on the supported Node.js 20 major version.
@@ -25,8 +35,7 @@ All notable changes to codex-limits are documented in this file.
 - Fixed pi compatibility checks rejecting the host's expected no-model warning when running without provider credentials.
 - Fixed Copilot CLI compatibility checks submitting `/codex-limits` before the host finished registering the extension command.
 - Fixed current Copilot CLI compatibility checks aborting on removed remote-session startup flags.
-
-### Removed
+- Fixed intermittent release checks timing out while starting native shell parsers, including PowerShell on Linux.
 
 ### Security
 

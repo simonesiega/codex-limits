@@ -21,7 +21,8 @@ import {withTempDirectory} from "@tests/helpers/temp-directory";
 const registry = createCommandRegistry(createCliRuntime());
 const HOSTILE_DESCRIPTION =
   "Awkward 'single' \"double\" $dollar `tick` (parentheses) \\slash # hash Unicode Δ and spaces";
-const COMPLETION_PARSER_TEST_TIMEOUT_MS = 15_000;
+const SHELL_PARSER_COMMAND_TIMEOUT_MS = 30_000;
+const COMPLETION_PARSER_TEST_TIMEOUT_MS = SHELL_PARSER_COMMAND_TIMEOUT_MS * 3 + 5_000;
 
 test("completions command generates a native script for every supported shell", async () => {
   const cases = [
@@ -138,13 +139,39 @@ test("completion candidates are derived from awkward but valid registry metadata
   }
 });
 
+for (const shell of COMPLETION_SHELLS) {
+  test(
+    `generated ${shell} script passes its native shell parser`,
+    () => validateNativeShellParser(shell),
+    COMPLETION_PARSER_TEST_TIMEOUT_MS
+  );
+}
+
 test(
-  "generated scripts pass every available native shell parser",
-  validateNativeShellParsers,
+  "native parser subprocesses tolerate cold startup and preserve syntax failures",
+  async () => {
+    const cases = [
+      {
+        label: "cold startup exceeds the old five-second deadline",
+        source: 'setTimeout(() => process.stdout.write("parsed"), 6_000);',
+        expected: {exitCode: 0, stdout: "parsed", stderr: ""},
+      },
+      {
+        label: "syntax errors remain failures",
+        source: 'process.stderr.write("syntax error"); process.exitCode = 2;',
+        expected: {exitCode: 2, stdout: "", stderr: "syntax error"},
+      },
+    ];
+
+    for (const item of cases) {
+      const result = await runShellParser(process.execPath, ["--eval", item.source]);
+      expect(result, item.label).toEqual(item.expected);
+    }
+  },
   COMPLETION_PARSER_TEST_TIMEOUT_MS
 );
 
-async function validateNativeShellParsers(): Promise<void> {
+async function validateNativeShellParser(shell: CompletionShell): Promise<void> {
   const requiredShells = new Set(
     (process.env.CODEX_LIMITS_REQUIRED_COMPLETION_SHELLS ?? "")
       .split(",")
@@ -209,40 +236,39 @@ async function validateNativeShellParsers(): Promise<void> {
     },
   ];
 
-  await withTempDirectory("codex-limits-completion-syntax-", async (directory) => {
-    for (const check of syntaxChecks) {
-      const isRequired = requiredShells.has(check.shell);
-      let executable: string | null = null;
-      let probeError = "";
-      for (const candidate of check.executables) {
-        const candidatePath = Bun.which(candidate);
-        if (!candidatePath) {
-          continue;
-        }
-        if (isRequired) {
-          executable = candidatePath;
-          break;
-        }
-
-        // Windows can expose a bash.exe WSL launcher even when no usable distribution is mounted.
-        const probe = await runShellParser(candidatePath, check.probeArgs);
-        if (probe.exitCode === 0) {
-          executable = candidatePath;
-          break;
-        }
-        probeError = probe.stderr || probe.stdout;
-      }
-      if (!executable) {
-        expect(isRequired, `${check.shell} parser is required: ${probeError}`).toBe(false);
-        continue;
-      }
-
-      const path = join(directory, `codex-limits.${check.extension}`);
-      await writeFile(path, formatShellCompletions(createAwkwardRegistry(), check.shell), "utf8");
-      const result = await runShellParser(executable, check.args(path));
-
-      expect(result.exitCode, `${check.shell}: ${result.stderr || result.stdout}`).toBe(0);
+  const check = syntaxChecks.find((candidate) => candidate.shell === shell)!;
+  const isRequired = requiredShells.has(shell);
+  let executable: string | null = null;
+  let probeError = "";
+  for (const candidate of check.executables) {
+    const candidatePath = Bun.which(candidate);
+    if (!candidatePath) {
+      continue;
     }
+    if (isRequired) {
+      executable = candidatePath;
+      break;
+    }
+
+    // Windows can expose a bash.exe WSL launcher even when no usable distribution is mounted.
+    const probe = await runShellParser(candidatePath, check.probeArgs);
+    if (probe.exitCode === 0) {
+      executable = candidatePath;
+      break;
+    }
+    probeError = probe.stderr || probe.stdout;
+  }
+  if (!executable) {
+    expect(isRequired, `${shell} parser is required: ${probeError}`).toBe(false);
+    return;
+  }
+
+  await withTempDirectory("codex-limits-completion-syntax-", async (directory) => {
+    const path = join(directory, `codex-limits.${check.extension}`);
+    await writeFile(path, formatShellCompletions(createAwkwardRegistry(), shell), "utf8");
+    const result = await runShellParser(executable, check.args(path));
+
+    expect(result.exitCode, `${shell}: ${result.stderr || result.stdout}`).toBe(0);
   });
 }
 
@@ -250,10 +276,13 @@ async function runShellParser(
   executable: string,
   args: readonly string[]
 ): Promise<{exitCode: number; stdout: string; stderr: string}> {
-  return runCommand(executable, [...args], process.cwd(), process.env, {
-    timeoutMs: 5_000,
-    maxOutputBytes: 64 * 1024,
-  });
+  return runCommand(
+    executable,
+    [...args],
+    process.cwd(),
+    {...process.env, POWERSHELL_TELEMETRY_OPTOUT: "1", POWERSHELL_UPDATECHECK: "Off"},
+    {timeoutMs: SHELL_PARSER_COMMAND_TIMEOUT_MS, maxOutputBytes: 64 * 1024}
+  );
 }
 
 function createAwkwardRegistry(): CommandRegistry {
