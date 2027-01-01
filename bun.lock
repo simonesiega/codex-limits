@@ -19,7 +19,7 @@
         "prettier": "^3.10.1",
         "prettier-plugin-tailwindcss": "^0.8.1",
         "react": "^19.3.1",
-        "react-devtools-core": "^7.0.1",
+        "react-devtools-core": "^8.0.1",
         "typescript": "^5.9.3",
       },
       "peerDependencies": {
@@ -418,7 +418,7 @@
 
     "react": ["react@19.3.1", "", {}, "sha512-QNhWdt7nrgVWWQG58QuGsAR3jv3Hbe4mb4vz7w2csnHavciZJgda1CPNaldF6eVxv90ud3jUXpKlHL69gO38yw=="],
 
-    "react-devtools-core": ["react-devtools-core@7.0.1", "", { "dependencies": { "shell-quote": "^1.6.1", "ws": "^7" } }, "sha512-C3yNvRHaizlpiASzy7b9vbnBGLrhvdhl1CbdU6EnZgxPNbai60szdLtl+VL76UNOt5bOoVTOz5rNWZxgGt+Gsw=="],
+    "react-devtools-core": ["react-devtools-core@8.0.1", "", { "dependencies": { "shell-quote": "^1.11.0", "ws": "^7.5.11" } }, "sha512-JhdgABVy6Rj6I1xt6Yw0ORaYO/Ph6NjiP7+66BI3B6XrAXBsf7OnUbyCIJdVGjwhC0Z/8saPoYG52/6jOJnqXw=="],
 
     "react-reconciler": ["react-reconciler@0.33.0", "", { "dependencies": { "scheduler": "^0.27.0" }, "peerDependencies": { "react": "^19.2.0" } }, "sha512-KetWRytFv1epdpJc3J4G75I4WrplZE5jOL7Yq0p34+OVOKF4Se7WrdIdVC45XsSSmUTlht2FM/fM1FZb1mfQeA=="],
 
